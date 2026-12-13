@@ -1,0 +1,12 @@
+{
+  "power": {
+    "C": 100,
+    "epsilon": 0.01,
+    "gamma": "scale"
+  },
+  "rate": {
+    "C": 10,
+    "epsilon": 0.01,
+    "gamma": 0.1
+  }
+}

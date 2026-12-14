@@ -1,0 +1,10 @@
+{
+  "power": {
+    "alpha": 100,
+    "with_svr": false
+  },
+  "rate": {
+    "alpha": 0.1,
+    "with_svr": false
+  }
+}

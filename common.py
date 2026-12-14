@@ -11,6 +11,7 @@ Shared code for the model notebooks
   - saving and loading each model's best settings
 """
 import json
+import os
 import time
 from pathlib import Path
 
@@ -19,12 +20,26 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 
+# Scenario
+# - the project has 3 scenarios, each in its own folder
+#   - "main" (main/): one tower, two users. The core project
+#   - "hybrid" (scenarios/hybrid/): tower, drone and satellite, two users
+#   - "realtime_bus" (scenarios/realtime_bus/): the hybrid network, with one user on a moving bus
+# - each notebook sets SCENARIO before importing this file, so the right data and results folder are used
+# - if nothing is set, the tower scenario is used
+SCENARIO = os.environ.get("SCENARIO", "main")
+DATA_FILES = {"main": "noma_dataset.xlsx",
+              "hybrid": "hybrid_dataset.xlsx",
+              "realtime_bus": "bus_journey.xlsx"}
+assert SCENARIO in DATA_FILES, f"SCENARIO must be one of {list(DATA_FILES)}, not {SCENARIO!r}"
+
 # File locations
-# - paths start from the folder this file is in (the repo root)
-# - so they work whether a notebook runs from the repo root or from notebooks/
+# - ROOT is the repo root, the folder this file is in
+# - each scenario keeps its own data and results, so the scenarios never mix
 ROOT = Path(__file__).resolve().parent
-DATA_FILE = ROOT / "data" / "noma_dataset.xlsx"
-RESULTS_DIR = ROOT / "results"
+SCENARIO_DIR = ROOT / "main" if SCENARIO == "main" else ROOT / "scenarios" / SCENARIO
+DATA_FILE = SCENARIO_DIR / "data" / DATA_FILES[SCENARIO]
+RESULTS_DIR = SCENARIO_DIR / "results"
 
 # Columns
 # - inputs: what the model sees (distances, fading, path loss, channel gain)
@@ -33,14 +48,25 @@ input_cols = ["User1_Position", "User2_Position",
               "Path_Loss_User1", "Path_Loss_User2",
               "Channel_Gain_User1", "Channel_Gain_User2"]
 # - outputs: what the model predicts. Power and rate get separate models
-power_cols = ["Power_User1", "Power_User2"]
+# - tower: the power given to each user
+# - hybrid and bus: the power each platform (tower, drone, satellite) uses
+if SCENARIO == "main":
+    power_cols = ["Power_User1", "Power_User2"]
+else:
+    power_cols = ["Power_TBS", "Power_UAV", "Power_Satellite"]
 rate_cols = ["Ergodic_Rate_User1", "Ergodic_Rate_User2"]
 output_cols = power_cols + rate_cols
 
 
 def load_data():
-    """Read the dataset: 10,000 rows, one scenario per row."""
-    return pd.read_excel(DATA_FILE)
+    """Read this scenario's dataset: one row per case."""
+    df = pd.read_excel(DATA_FILE)
+    # - hybrid and bus files show the serving platform as a name, so it is easy to read
+    # - turn the names back into numbers (0 = tower, 1 = drone, 2 = satellite) for the models
+    for col in ["Serving_User1", "Serving_User2"]:
+        if col in df:
+            df[col] = df[col].map({"Tower": 0, "Drone": 1, "Satellite": 2})
+    return df
 
 
 def split_and_scale(df):
@@ -94,10 +120,10 @@ def _clean(params):
 
 def save_best_params(name, power_params, rate_params):
     """
-    Save one model's best settings to results/<name>_best_params.json
+    Save one model's best settings to this scenario's results/<name>_best_params.json
 
     - one set for the power model, one for the rate model
-    - notebooks 06 and 07 read these, so they don't have to tune again
+    - the stacking and final comparison notebooks (05 and 06) read these, so they don't have to tune again
     """
     RESULTS_DIR.mkdir(exist_ok=True)
     path = RESULTS_DIR / f"{name}_best_params.json"
@@ -107,7 +133,7 @@ def save_best_params(name, power_params, rate_params):
 
 def load_all_best_params():
     """
-    Read every saved settings file in results/
+    Read every saved settings file in this scenario's results/
 
     - gives back {model name: {"power": settings, "rate": settings}}
     """

@@ -1,0 +1,12 @@
+{
+  "power": {
+    "n_neighbors": 1,
+    "p": 1,
+    "weights": "uniform"
+  },
+  "rate": {
+    "n_neighbors": 5,
+    "p": 1,
+    "weights": "distance"
+  }
+}

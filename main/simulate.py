@@ -14,9 +14,11 @@ Steps for each row:
   5. Power split: the weaker user gets more power
   6. Ergodic rate: each user's average data speed
 
-- Output: noma_dataset.xlsx, 10,000 rows
+- Output: data/noma_dataset.xlsx (next to this file), 10,000 rows
 - The ML notebooks use it to predict each user's power and rate
 """
+from pathlib import Path
+
 import numpy as np    # maths and random numbers
 import pandas as pd   # tables, and saving to Excel
 
@@ -125,8 +127,9 @@ df = pd.DataFrame({
 })
 
 # Save
-# - write the table to Excel
+# - write the table to this scenario's data folder, whatever folder the script is run from
 # - print its size and basic stats, to check the values look sensible
-df.to_excel("noma_dataset.xlsx", index=False)
+out_path = Path(__file__).resolve().parent / "data" / "noma_dataset.xlsx"
+df.to_excel(out_path, index=False)
 print(df.shape)
 print(df.describe().T[["mean", "std", "min", "max"]].round(3))

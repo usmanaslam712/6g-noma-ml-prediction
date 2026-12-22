@@ -2,8 +2,6 @@
 
 Predicting power and data rate in a 6G NOMA network with five ML models: Random Forest, XGBoost, SVR, KNN and Stacking. Each model is judged on MAE, MSE and R², and on how fast it predicts.
 
-CS-877 AI & ML project, NUST.
-
 - NOMA (non-orthogonal multiple access): two users share the same time and frequency, and each gets a different share of the power
 - Ergodic rate: a user's average data speed over many random changes in signal strength (fading)
 
@@ -54,4 +52,3 @@ CS-877 AI & ML project, NUST.
    python run_all.py hybrid
    ```
    Inside a scenario the notebooks run in number order: the model notebooks save their best settings, then stacking and the final comparison use them. The bus notebook needs the hybrid notebooks to be run first.
-   .
